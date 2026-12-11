@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAuthorizedManager() {
+      return isSignedIn() &&
+        firestore.exists(/databases/(default)/documents/management_profiles/$(request.auth.uid)) &&
+        firestore.get(/databases/(default)/documents/management_profiles/$(request.auth.uid)).data.isActive == true;
+    }
+
+    match /expense-bills/{userId}/{fileName} {
+      allow read: if isAuthorizedManager();
+      allow create, update: if isAuthorizedManager() &&
+        request.auth.uid == userId &&
+        request.resource.size <= 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)|application/pdf');
+      allow delete: if isAuthorizedManager();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

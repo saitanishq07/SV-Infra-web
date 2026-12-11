@@ -1,0 +1,436 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: management_profiles
+// Document ID: {uid} (Firebase Auth UID)
+// Fields:
+//   - email: string (required, valid email, 3..150 chars) - management user email (PII)
+//   - fullName: string (required, 1..100 chars) - display name (PII)
+//   - role: string (required, 'admin' | 'manager') - RBAC role
+//   - isActive: bool (required) - whether account is active
+//   - createdAt: timestamp (required, immutable on update) - creation time
+//   - updatedAt: timestamp (required) - last update time
+//
+// Collection: sites
+// Document ID: auto-generated {siteId}
+// Fields:
+//   - name: string (required, 1..120 chars) - project/site name
+//   - location: string (required, 0..120 chars) - site location
+//   - isActive: bool (required) - active status
+//   - createdAt: timestamp (required, immutable on update) - creation time
+//   - updatedAt: timestamp (required) - last update time
+//
+// Collection: employees
+// Document ID: auto-generated {employeeId}
+// Fields:
+//   - name: string (required, 1..120 chars) - employee name
+//   - designation: string (required, 0..120 chars) - job designation
+//   - phone: string (required, 0..30 chars) - contact phone
+//   - isActive: bool (required) - active status
+//   - createdAt: timestamp (required, immutable on update) - creation time
+//   - updatedAt: timestamp (required) - last update time
+//
+// Collection: expense_categories
+// Document ID: auto-generated {categoryId}
+// Fields:
+//   - name: string (required, 1..80 chars) - category label
+//   - color: string (required, 4..20 chars) - hex/chart color
+//   - isActive: bool (required) - active status
+//   - createdAt: timestamp (required, immutable on update) - creation time
+//   - updatedAt: timestamp (required) - last update time
+//
+// Collection: payment_modes
+// Document ID: auto-generated {modeId}
+// Fields:
+//   - name: string (required, 1..60 chars) - payment mode label
+//   - isActive: bool (required) - active status
+//   - createdAt: timestamp (required, immutable on update) - creation time
+//   - updatedAt: timestamp (required) - last update time
+//
+// Collection: expenses
+// Document ID: auto-generated {expenseId}
+// Fields:
+//   - expenseDate: string (required, YYYY-MM-DD, exact 10 chars) - expense date
+//   - siteId: string | null (required, if string 1..128 chars) - linked site ID
+//   - siteName: string (required, 1..120 chars) - denormalized site name
+//   - categoryId: string | null (required, if string 1..128 chars) - linked category ID
+//   - categoryName: string (required, 1..80 chars) - denormalized category name
+//   - description: string (required, 2..300 chars) - expense description
+//   - amount: number (required, > 0 and <= 999999999) - expense amount in INR
+//   - paidById: string | null (required, if string 1..128 chars) - linked employee ID
+//   - paidByName: string (required, 1..120 chars) - denormalized employee name
+//   - paidTo: string (required, 1..160 chars) - vendor/recipient name
+//   - paymentModeId: string | null (required, if string 1..128 chars) - linked payment mode ID
+//   - paymentModeName: string (required, 1..60 chars) - denormalized payment mode name
+//   - billReceived: bool (required) - whether bill/receipt is received
+//   - billFilePath: string | null (required, if string must match ^expense-bills/.+ or ^firestore-bills/[a-zA-Z0-9_-]+$ and <= 300 chars)
+//   - billFileName: string | null (required, if string <= 200 chars)
+//   - billFileType: string | null (required, if string <= 100 chars)
+//   - billFileSize: number | null (required, if number >= 0 and <= 10485760)
+//   - remarks: string (required, 0..500 chars) - optional remarks text
+//   - createdBy: string (required, == request.auth.uid on create, immutable on update)
+//   - createdByName: string (required, 1..100 chars, immutable on update)
+//   - updatedBy: string (required, == request.auth.uid)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Collection: expense_bills
+// Document ID: auto-generated {billId}
+// Fields:
+//   - dataUrl: string (required, 20..950000 chars, matches ^data:(image/(jpeg|png|webp)|application/pdf);base64,.+) - base64 encoded bill/receipt payload
+//   - fileName: string (required, 1..200 chars) - original or compressed bill file name
+//   - fileType: string (required, 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf') - MIME type
+//   - fileSize: number (required, > 0 and <= 1048576) - bill size in bytes (<= 1 MiB)
+//   - createdBy: string (required, == request.auth.uid on create, immutable on update) - uploader UID
+//   - createdAt: timestamp (required, immutable on update) - creation time
+//   - updatedAt: timestamp (required) - last update time
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if user owns the resource (for user-owned documents)
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Path to the caller's management profile document
+    function managementProfilePath() {
+      return /databases/$(database)/documents/management_profiles/$(request.auth.uid);
+    }
+
+    // Check if caller is an active authorised management user (admin or manager)
+    function isActiveManager() {
+      return isAuthenticated() &&
+        exists(managementProfilePath()) &&
+        get(managementProfilePath()).data.isActive == true &&
+        get(managementProfilePath()).data.role in ['admin', 'manager'];
+    }
+
+    // Check if caller is an active admin
+    function isActiveAdmin() {
+      return isAuthenticated() &&
+        exists(managementProfilePath()) &&
+        get(managementProfilePath()).data.isActive == true &&
+        get(managementProfilePath()).data.role == 'admin';
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string length
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate nullable string length
+    function isValidNullableString(data, field, minLen, maxLen) {
+      return data[field] == null ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    // Validate email format with bounded length
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 150 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate YYYY-MM-DD date string format (format check only)
+    function isValidDateYYYYMMDD(dateStr) {
+      return dateStr is string &&
+        dateStr.size() == 10 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    // Validate bill file path (null or scoped under expense-bills/ or firestore-bills/{billId} without '..' segments)
+    function isValidBillFilePath(path) {
+      return path == null ||
+        (path is string &&
+         path.size() <= 300 &&
+         !path.matches(".*/\\.\\./.*") &&
+         (path.matches("^expense-bills/.+") ||
+          path.matches("^firestore-bills/[a-zA-Z0-9_-]+$")));
+    }
+
+    // Validate positive expense amount with upper bound
+    function isPositiveAmount(val) {
+      return val is number && val > 0 && val <= 999999999;
+    }
+
+    // Validate that a timestamp is recent (within the last 5 minutes and not in the future)
+    function isRecent(time) {
+      return time is timestamp &&
+        time > request.time - duration.value(5, 'm') &&
+        time <= request.time;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidManagementProfile(data) {
+      let allowed = ['email', 'fullName', 'role', 'isActive', 'createdAt', 'updatedAt'];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        isValidEmail(data.email) &&
+        validStringLength('fullName', 1, 100) &&
+        data.role in ['admin', 'manager'] &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        isRecent(data.updatedAt);
+    }
+
+    function isValidSite(data) {
+      let allowed = ['name', 'location', 'isActive', 'createdAt', 'updatedAt'];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringLength('name', 1, 120) &&
+        validStringLength('location', 0, 120) &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        isRecent(data.updatedAt);
+    }
+
+    function isValidEmployee(data) {
+      let allowed = ['name', 'designation', 'phone', 'isActive', 'createdAt', 'updatedAt'];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringLength('name', 1, 120) &&
+        validStringLength('designation', 0, 120) &&
+        validStringLength('phone', 0, 30) &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        isRecent(data.updatedAt);
+    }
+
+    function isValidExpenseCategory(data) {
+      let allowed = ['name', 'color', 'isActive', 'createdAt', 'updatedAt'];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringLength('name', 1, 80) &&
+        validStringLength('color', 4, 20) &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        isRecent(data.updatedAt);
+    }
+
+    function isValidPaymentMode(data) {
+      let allowed = ['name', 'isActive', 'createdAt', 'updatedAt'];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringLength('name', 1, 60) &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        isRecent(data.updatedAt);
+    }
+
+    function isValidExpense(data) {
+      let allowed = [
+        'expenseDate',
+        'siteId',
+        'siteName',
+        'categoryId',
+        'categoryName',
+        'description',
+        'amount',
+        'paidById',
+        'paidByName',
+        'paidTo',
+        'paymentModeId',
+        'paymentModeName',
+        'billReceived',
+        'billFilePath',
+        'billFileName',
+        'billFileType',
+        'billFileSize',
+        'remarks',
+        'createdBy',
+        'createdByName',
+        'updatedBy',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        isValidDateYYYYMMDD(data.expenseDate) &&
+        isValidNullableString(data, 'siteId', 1, 128) &&
+        validStringLength('siteName', 1, 120) &&
+        isValidNullableString(data, 'categoryId', 1, 128) &&
+        validStringLength('categoryName', 1, 80) &&
+        validStringLength('description', 2, 300) &&
+        isPositiveAmount(data.amount) &&
+        isValidNullableString(data, 'paidById', 1, 128) &&
+        validStringLength('paidByName', 1, 120) &&
+        validStringLength('paidTo', 1, 160) &&
+        isValidNullableString(data, 'paymentModeId', 1, 128) &&
+        validStringLength('paymentModeName', 1, 60) &&
+        data.billReceived is bool &&
+        isValidBillFilePath(data.billFilePath) &&
+        isValidNullableString(data, 'billFileName', 0, 200) &&
+        isValidNullableString(data, 'billFileType', 0, 100) &&
+        (data.billFileSize == null || (data.billFileSize is number && data.billFileSize >= 0 && data.billFileSize <= 10485760)) &&
+        validStringLength('remarks', 0, 500) &&
+        validStringLength('createdBy', 1, 128) &&
+        validStringLength('createdByName', 1, 100) &&
+        data.updatedBy is string &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        isRecent(data.updatedAt);
+    }
+
+    function isValidExpenseBill(data) {
+      let allowed = [
+        'dataUrl',
+        'fileName',
+        'fileType',
+        'fileSize',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringLength('dataUrl', 20, 950000) &&
+        data.dataUrl.matches("^data:(image/(jpeg|png|webp)|application/pdf);base64,.+") &&
+        validStringLength('fileName', 1, 200) &&
+        data.fileType is string &&
+        data.fileType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] &&
+        data.fileSize is number &&
+        data.fileSize > 0 &&
+        data.fileSize <= 1048576 &&
+        validStringLength('createdBy', 1, 128) &&
+        data.createdAt is timestamp &&
+        isRecent(data.updatedAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Management profiles contain PII (email, fullName) and RBAC role metadata.
+    // Strict owner-only read or active admin read; no blanket authenticated read.
+    // Only active admins can create, update, or delete profiles (prevents self-escalation).
+    match /management_profiles/{uid} {
+      allow read: if isOwner(uid) || isActiveAdmin();
+      allow create: if isActiveAdmin() &&
+        isValidManagementProfile(request.resource.data) &&
+        isRecent(request.resource.data.createdAt);
+      allow update: if isActiveAdmin() &&
+        isValidManagementProfile(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isActiveAdmin() && request.auth.uid != uid;
+    }
+
+    // Master list: Construction/office sites
+    match /sites/{siteId} {
+      allow read: if isActiveManager();
+      allow create: if isActiveManager() &&
+        isValidSite(request.resource.data) &&
+        isRecent(request.resource.data.createdAt);
+      allow update: if isActiveManager() &&
+        isValidSite(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isActiveManager();
+    }
+
+    // Master list: Employees / personnel who pay expenses
+    match /employees/{employeeId} {
+      allow read: if isActiveManager();
+      allow create: if isActiveManager() &&
+        isValidEmployee(request.resource.data) &&
+        isRecent(request.resource.data.createdAt);
+      allow update: if isActiveManager() &&
+        isValidEmployee(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isActiveManager();
+    }
+
+    // Master list: Expense categories
+    match /expense_categories/{categoryId} {
+      allow read: if isActiveManager();
+      allow create: if isActiveManager() &&
+        isValidExpenseCategory(request.resource.data) &&
+        isRecent(request.resource.data.createdAt);
+      allow update: if isActiveManager() &&
+        isValidExpenseCategory(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isActiveManager();
+    }
+
+    // Master list: Payment modes
+    match /payment_modes/{modeId} {
+      allow read: if isActiveManager();
+      allow create: if isActiveManager() &&
+        isValidPaymentMode(request.resource.data) &&
+        isRecent(request.resource.data.createdAt);
+      allow update: if isActiveManager() &&
+        isValidPaymentMode(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isActiveManager();
+    }
+
+    // Corporate expense records
+    match /expenses/{expenseId} {
+      allow read: if isActiveManager();
+      allow create: if isActiveManager() &&
+        isValidExpense(request.resource.data) &&
+        request.resource.data.createdBy == request.auth.uid &&
+        isRecent(request.resource.data.createdAt);
+      allow update: if isActiveManager() &&
+        isValidExpense(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdBy', 'createdByName', 'createdAt']);
+      allow delete: if isActiveManager();
+    }
+
+    // Compressed receipt/bill payloads stored in Firestore (Spark-free bill storage)
+    match /expense_bills/{billId} {
+      allow read: if isActiveManager();
+      allow create: if isActiveManager() &&
+        isValidExpenseBill(request.resource.data) &&
+        request.resource.data.createdBy == request.auth.uid &&
+        isRecent(request.resource.data.createdAt);
+      allow update: if isActiveManager() &&
+        isValidExpenseBill(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdBy', 'createdAt']);
+      allow delete: if isActiveManager();
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
