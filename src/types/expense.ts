@@ -1,4 +1,4 @@
-export type NavTab = 'dashboard' | 'add-expense' | 'records' | 'reports' | 'settings';
+export type NavTab = 'dashboard' | 'add-expense' | 'records' | 'reports' | 'fleet' | 'settings';
 
 export type UserRole = 'admin' | 'manager';
 

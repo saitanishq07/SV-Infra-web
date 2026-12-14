@@ -4,6 +4,7 @@ import {
   PlusCircle,
   Table2,
   BarChart3,
+  Truck,
   Settings,
   LogOut,
   Menu,
@@ -12,10 +13,11 @@ import {
   ExternalLink,
   AlertCircle,
 } from 'lucide-react';
+import { AddExpenseWorkspace } from './components/AddExpenseWorkspace';
 import { BrandLogo } from './components/BrandLogo';
 import { DashboardView } from './components/DashboardView';
-import { ExpenseForm } from './components/ExpenseForm';
 import { ExpenseRecordsTable } from './components/ExpenseRecordsTable';
+import { FleetModule } from './components/fleet/FleetModule';
 import { LoginPage } from './components/LoginPage';
 import { ReportsView } from './components/ReportsView';
 import { SettingsView } from './components/SettingsView';
@@ -40,6 +42,7 @@ const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: React.ReactNode }> = [
   { id: 'add-expense', label: 'Add Expense', icon: <PlusCircle className="h-4 w-4" /> },
   { id: 'records', label: 'Expense Records', icon: <Table2 className="h-4 w-4" /> },
   { id: 'reports', label: 'Reports', icon: <BarChart3 className="h-4 w-4" /> },
+  { id: 'fleet', label: 'Vehicle & Fleet', icon: <Truck className="h-4 w-4" /> },
   { id: 'settings', label: 'Settings', icon: <Settings className="h-4 w-4" /> },
 ];
 
@@ -299,21 +302,15 @@ export const App: React.FC = () => {
           )}
 
           {activeTab === 'add-expense' && (
-            <div className="space-y-6">
-              <ExpenseForm
-                settings={settings}
-                existingExpenses={expenses}
-                onSubmit={handleCreateExpense}
-                onNavigateSettings={() => setActiveTab('settings')}
-              />
-              <ExpenseRecordsTable
-                title="All Expense Records"
-                expenses={expenses}
-                settings={settings}
-                onUpdateExpense={handleUpdateExpense}
-                onDeleteExpense={handleDeleteExpense}
-              />
-            </div>
+            <AddExpenseWorkspace
+              settings={settings}
+              expenses={expenses}
+              currentUser={user}
+              onCreateExpense={handleCreateExpense}
+              onUpdateExpense={handleUpdateExpense}
+              onDeleteExpense={handleDeleteExpense}
+              onNavigateSettings={() => setActiveTab('settings')}
+            />
           )}
 
           {activeTab === 'records' && (
@@ -328,6 +325,10 @@ export const App: React.FC = () => {
 
           {activeTab === 'reports' && (
             <ReportsView expenses={expenses} categories={settings.categories} />
+          )}
+
+          {activeTab === 'fleet' && (
+            <FleetModule currentUser={user} employees={settings.employees} />
           )}
 
           {activeTab === 'settings' && (

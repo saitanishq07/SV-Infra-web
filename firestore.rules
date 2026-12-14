@@ -90,6 +90,156 @@ rules_version = '2';
 //   - createdAt: timestamp (required, immutable on update) - creation time
 //   - updatedAt: timestamp (required) - last update time
 //
+// Collection: vehicles
+// Document ID: auto-generated {vehicleId}
+// Fields:
+//   - registrationNumber: string (required, 2..30 chars) - vehicle registration plate
+//   - modelName: string (required, 1..120 chars) - vehicle make/model
+//   - vehicleType: string (required, 'Car' | 'Bike' | 'SUV' | 'Pickup' | 'Truck' | 'Other')
+//   - ownership: string (required, 'Company Owned' | 'Rental')
+//   - purchaseDate: string (required, '' or YYYY-MM-DD, 0..10 chars)
+//   - assignedDriverId: string | null (required, if string 1..128 chars)
+//   - assignedDriverName: string (required, 0..120 chars)
+//   - fuelType: string (required, 'Petrol' | 'Diesel' | 'CNG' | 'Electric')
+//   - insuranceExpiry: string (required, '' or YYYY-MM-DD, 0..10 chars)
+//   - pucExpiry: string (required, '' or YYYY-MM-DD, 0..10 chars)
+//   - rcExpiry: string (required, '' or YYYY-MM-DD, 0..10 chars)
+//   - nextServiceDate: string (required, '' or YYYY-MM-DD, 0..10 chars)
+//   - status: string (required, 'Active' | 'Inactive' | 'Under Maintenance')
+//   - imageFilePath: string | null (required, validated via isValidBillFilePath)
+//   - imageFileName: string | null (required, if string 0..200 chars)
+//   - notes: string (required, 0..500 chars)
+//   - createdBy: string (required, 1..128 chars, == request.auth.uid on create, immutable on update)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Collection: drivers
+// Document ID: auto-generated {driverId}
+// Fields:
+//   - name: string (required, 1..120 chars)
+//   - phone: string (required, 0..30 chars)
+//   - licenseNumber: string (required, 0..60 chars)
+//   - licenseExpiry: string (required, '' or YYYY-MM-DD, 0..10 chars)
+//   - status: string (required, 'Active' | 'Inactive')
+//   - notes: string (required, 0..500 chars)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Collection: vehicle_expenses
+// Document ID: auto-generated {expenseId}
+// Fields:
+//   - vehicleId: string (required, 1..128 chars)
+//   - vehicleNumber: string (required, 2..30 chars)
+//   - vehicleName: string (required, 1..120 chars)
+//   - category: string (required, one of 10 FleetExpenseCategory values)
+//   - expenseDate: string (required, YYYY-MM-DD, exact 10 chars)
+//   - amount: number (required, > 0 and <= 999999999)
+//   - paymentMode: string (required, 'Cash' | 'UPI' | 'Bank Transfer' | 'Other')
+//   - paidBy: string (required, 1..120 chars)
+//   - driverId: string | null (required, if string 1..128 chars)
+//   - driverName: string (required, 0..120 chars)
+//   - description: string (required, 1..300 chars)
+//   - billFilePath: string | null (required, validated via isValidBillFilePath)
+//   - billFileName: string | null (required, if string 0..200 chars)
+//   - billFileType: string | null (required, if string 0..100 chars)
+//   - billFileSize: number | null (required, if number 0..10485760)
+//   - remarks: string (required, 0..500 chars)
+//   - approvalStatus: string (required, 'Pending' | 'Approved' | 'Rejected')
+//   - approvedBy: string | null (required, if string 1..128 chars)
+//   - approvedByName: string | null (required, if string 1..100 chars)
+//   - approvedAt: timestamp | null (required)
+//   - fuelRecordId: string | null (required, if string 1..128 chars)
+//   - createdBy: string (required, 1..128 chars, == request.auth.uid on create, immutable on update)
+//   - createdByName: string (required, 1..100 chars, immutable on update)
+//   - updatedBy: string (required, == request.auth.uid)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Collection: fuel_records
+// Document ID: auto-generated {fuelId}
+// Fields:
+//   - vehicleId: string (required, 1..128 chars)
+//   - vehicleNumber: string (required, 2..30 chars)
+//   - vehicleName: string (required, 1..120 chars)
+//   - fillingDate: string (required, YYYY-MM-DD, exact 10 chars)
+//   - fuelType: string (required, 'Petrol' | 'Diesel' | 'CNG' | 'Electric')
+//   - currentOdometer: number (required, >= 0 and >= previousOdometer)
+//   - previousOdometer: number (required, >= 0)
+//   - distanceTravelled: number (required, >= 0)
+//   - quantity: number (required, > 0)
+//   - ratePerUnit: number (required, > 0)
+//   - totalCost: number (required, > 0 and <= 999999999)
+//   - mileage: number (required, >= 0)
+//   - stationName: string (required, 0..160 chars)
+//   - paymentMode: string (required, 'Cash' | 'UPI' | 'Bank Transfer' | 'Other')
+//   - paidBy: string (required, 1..120 chars)
+//   - billFilePath: string | null (required, validated via isValidBillFilePath)
+//   - billFileName: string | null (required, if string 0..200 chars)
+//   - billFileType: string | null (required, if string 0..100 chars)
+//   - billFileSize: number | null (required, if number 0..10485760)
+//   - linkedExpenseId: string | null (required, if string 1..128 chars)
+//   - createdBy: string (required, 1..128 chars, == request.auth.uid on create, immutable on update)
+//   - createdByName: string (required, 1..100 chars, immutable on update)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Collection: driver_advances
+// Document ID: auto-generated {advanceId}
+// Fields:
+//   - driverId: string (required, 1..128 chars)
+//   - driverName: string (required, 1..120 chars)
+//   - vehicleId: string | null (required, if string 1..128 chars)
+//   - vehicleNumber: string (required, 0..30 chars)
+//   - advanceDate: string (required, YYYY-MM-DD, exact 10 chars)
+//   - advanceAmount: number (required, > 0 and <= 999999999)
+//   - recoveredAmount: number (required, >= 0 and <= advanceAmount)
+//   - outstandingBalance: number (required, >= 0 and <= advanceAmount)
+//   - paymentMode: string (required, 'Cash' | 'UPI' | 'Bank Transfer' | 'Other')
+//   - purpose: string (required, 1..300 chars)
+//   - proofFilePath: string | null (required, validated via isValidBillFilePath)
+//   - proofFileName: string | null (required, if string 0..200 chars)
+//   - proofFileType: string | null (required, if string 0..100 chars)
+//   - proofFileSize: number | null (required, if number 0..10485760)
+//   - status: string (required, 'Pending' | 'Partially Settled' | 'Settled')
+//   - adjustedExpenseId: string | null (required, if string 1..128 chars)
+//   - adjustmentNotes: string (required, 0..500 chars)
+//   - remarks: string (required, 0..500 chars)
+//   - createdBy: string (required, 1..128 chars, == request.auth.uid on create, immutable on update)
+//   - createdByName: string (required, 1..100 chars, immutable on update)
+//   - updatedBy: string (required, == request.auth.uid)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Collection: vehicle_documents
+// Document ID: auto-generated {docId}
+// Fields:
+//   - vehicleId: string (required, 1..128 chars)
+//   - vehicleNumber: string (required, 2..30 chars)
+//   - documentType: string (required, 'Insurance' | 'PUC' | 'Registration Certificate' | 'Service Schedule' | 'Permit / Fitness' | 'Other')
+//   - documentNumber: string (required, 0..80 chars)
+//   - issueDate: string (required, '' or YYYY-MM-DD, 0..10 chars)
+//   - expiryDate: string (required, YYYY-MM-DD, exact 10 chars)
+//   - filePath: string | null (required, validated via isValidBillFilePath)
+//   - fileName: string | null (required, if string 0..200 chars)
+//   - fileType: string | null (required, if string 0..100 chars)
+//   - fileSize: number | null (required, if number 0..10485760)
+//   - remarks: string (required, 0..500 chars)
+//   - createdBy: string (required, 1..128 chars, == request.auth.uid on create, immutable on update)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Collection: expense_approvals
+// Document ID: auto-generated {approvalId}
+// Fields:
+//   - expenseId: string (required, 1..128 chars)
+//   - vehicleId: string (required, 1..128 chars)
+//   - vehicleNumber: string (required, 2..30 chars)
+//   - status: string (required, 'Pending' | 'Approved' | 'Rejected')
+//   - reviewedBy: string (required, 1..128 chars, == request.auth.uid)
+//   - reviewedByName: string (required, 1..100 chars)
+//   - comment: string (required, 0..500 chars)
+//   - reviewedAt: timestamp (required, isRecent)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -175,6 +325,12 @@ service cloud.firestore {
         dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$");
     }
 
+    // Validate optional YYYY-MM-DD date string (empty string or valid YYYY-MM-DD)
+    function isOptionalDateYYYYMMDD(dateStr) {
+      return dateStr is string &&
+        (dateStr == '' || isValidDateYYYYMMDD(dateStr));
+    }
+
     // Validate bill file path (null or scoped under expense-bills/ or firestore-bills/{billId} without '..' segments)
     function isValidBillFilePath(path) {
       return path == null ||
@@ -183,6 +339,24 @@ service cloud.firestore {
          !path.matches(".*/\\.\\./.*") &&
          (path.matches("^expense-bills/.+") ||
           path.matches("^firestore-bills/[a-zA-Z0-9_-]+$")));
+    }
+
+    // Validate optional uploaded attachment metadata fields
+    function isValidAttachmentFields(filePath, fileName, fileType, fileSize) {
+      return isValidBillFilePath(filePath) &&
+        (fileName == null || (fileName is string && fileName.size() <= 200)) &&
+        (fileType == null || (fileType is string && fileType.size() <= 100)) &&
+        (fileSize == null || (fileSize is number && fileSize >= 0 && fileSize <= 10485760));
+    }
+
+    // Validate fleet payment mode enum
+    function isValidFleetPaymentMode(mode) {
+      return mode is string && mode in ['Cash', 'UPI', 'Bank Transfer', 'Other'];
+    }
+
+    // Validate fleet fuel type enum
+    function isValidFuelType(fuelType) {
+      return fuelType is string && fuelType in ['Petrol', 'Diesel', 'CNG', 'Electric'];
     }
 
     // Validate positive expense amount with upper bound
@@ -336,6 +510,338 @@ service cloud.firestore {
         isRecent(data.updatedAt);
     }
 
+    function isValidVehicle(data) {
+      let allowed = [
+        'registrationNumber',
+        'modelName',
+        'vehicleType',
+        'ownership',
+        'purchaseDate',
+        'assignedDriverId',
+        'assignedDriverName',
+        'fuelType',
+        'insuranceExpiry',
+        'pucExpiry',
+        'rcExpiry',
+        'nextServiceDate',
+        'status',
+        'imageFilePath',
+        'imageFileName',
+        'notes',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringLength('registrationNumber', 2, 30) &&
+        validStringLength('modelName', 1, 120) &&
+        data.vehicleType is string &&
+        data.vehicleType in ['Car', 'Bike', 'SUV', 'Pickup', 'Truck', 'Other'] &&
+        data.ownership is string &&
+        data.ownership in ['Company Owned', 'Rental'] &&
+        isOptionalDateYYYYMMDD(data.purchaseDate) &&
+        isValidNullableString(data, 'assignedDriverId', 1, 128) &&
+        validStringLength('assignedDriverName', 0, 120) &&
+        isValidFuelType(data.fuelType) &&
+        isOptionalDateYYYYMMDD(data.insuranceExpiry) &&
+        isOptionalDateYYYYMMDD(data.pucExpiry) &&
+        isOptionalDateYYYYMMDD(data.rcExpiry) &&
+        isOptionalDateYYYYMMDD(data.nextServiceDate) &&
+        data.status is string &&
+        data.status in ['Active', 'Inactive', 'Under Maintenance'] &&
+        isValidBillFilePath(data.imageFilePath) &&
+        isValidNullableString(data, 'imageFileName', 0, 200) &&
+        validStringLength('notes', 0, 500) &&
+        validStringLength('createdBy', 1, 128) &&
+        data.createdAt is timestamp &&
+        isRecent(data.updatedAt);
+    }
+
+    function isValidDriver(data) {
+      let allowed = [
+        'name',
+        'phone',
+        'licenseNumber',
+        'licenseExpiry',
+        'status',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringLength('name', 1, 120) &&
+        validStringLength('phone', 0, 30) &&
+        validStringLength('licenseNumber', 0, 60) &&
+        isOptionalDateYYYYMMDD(data.licenseExpiry) &&
+        data.status is string &&
+        data.status in ['Active', 'Inactive'] &&
+        validStringLength('notes', 0, 500) &&
+        data.createdAt is timestamp &&
+        isRecent(data.updatedAt);
+    }
+
+    function isValidVehicleExpense(data) {
+      let allowed = [
+        'vehicleId',
+        'vehicleNumber',
+        'vehicleName',
+        'category',
+        'expenseDate',
+        'amount',
+        'paymentMode',
+        'paidBy',
+        'driverId',
+        'driverName',
+        'description',
+        'billFilePath',
+        'billFileName',
+        'billFileType',
+        'billFileSize',
+        'remarks',
+        'approvalStatus',
+        'approvedBy',
+        'approvedByName',
+        'approvedAt',
+        'fuelRecordId',
+        'createdBy',
+        'createdByName',
+        'updatedBy',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringLength('vehicleId', 1, 128) &&
+        validStringLength('vehicleNumber', 2, 30) &&
+        validStringLength('vehicleName', 1, 120) &&
+        data.category is string &&
+        data.category in [
+          'Fuel',
+          'Driver Advance',
+          'Driver Salary',
+          'Vehicle Maintenance',
+          'Repairs',
+          'Insurance',
+          'Vehicle Servicing',
+          'Tolls',
+          'Parking',
+          'Other Expenses'
+        ] &&
+        isValidDateYYYYMMDD(data.expenseDate) &&
+        isPositiveAmount(data.amount) &&
+        isValidFleetPaymentMode(data.paymentMode) &&
+        validStringLength('paidBy', 1, 120) &&
+        isValidNullableString(data, 'driverId', 1, 128) &&
+        validStringLength('driverName', 0, 120) &&
+        validStringLength('description', 1, 300) &&
+        isValidAttachmentFields(data.billFilePath, data.billFileName, data.billFileType, data.billFileSize) &&
+        validStringLength('remarks', 0, 500) &&
+        data.approvalStatus is string &&
+        data.approvalStatus in ['Pending', 'Approved', 'Rejected'] &&
+        isValidNullableString(data, 'approvedBy', 1, 128) &&
+        isValidNullableString(data, 'approvedByName', 1, 100) &&
+        (data.approvedAt == null || data.approvedAt is timestamp) &&
+        (data.approvalStatus == 'Pending'
+          ? (data.approvedBy == null && data.approvedByName == null && data.approvedAt == null)
+          : (data.approvedBy is string && data.approvedByName is string && data.approvedAt is timestamp)) &&
+        isValidNullableString(data, 'fuelRecordId', 1, 128) &&
+        validStringLength('createdBy', 1, 128) &&
+        validStringLength('createdByName', 1, 100) &&
+        data.updatedBy is string &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        isRecent(data.updatedAt);
+    }
+
+    function isValidFuelRecord(data) {
+      let allowed = [
+        'vehicleId',
+        'vehicleNumber',
+        'vehicleName',
+        'fillingDate',
+        'fuelType',
+        'currentOdometer',
+        'previousOdometer',
+        'distanceTravelled',
+        'quantity',
+        'ratePerUnit',
+        'totalCost',
+        'mileage',
+        'stationName',
+        'paymentMode',
+        'paidBy',
+        'billFilePath',
+        'billFileName',
+        'billFileType',
+        'billFileSize',
+        'linkedExpenseId',
+        'createdBy',
+        'createdByName',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringLength('vehicleId', 1, 128) &&
+        validStringLength('vehicleNumber', 2, 30) &&
+        validStringLength('vehicleName', 1, 120) &&
+        isValidDateYYYYMMDD(data.fillingDate) &&
+        isValidFuelType(data.fuelType) &&
+        data.currentOdometer is number &&
+        data.currentOdometer >= 0 &&
+        data.currentOdometer <= 999999999 &&
+        data.previousOdometer is number &&
+        data.previousOdometer >= 0 &&
+        data.currentOdometer >= data.previousOdometer &&
+        data.distanceTravelled is number &&
+        data.distanceTravelled >= 0 &&
+        data.distanceTravelled <= 999999999 &&
+        data.quantity is number &&
+        data.quantity > 0 &&
+        data.quantity <= 999999999 &&
+        data.ratePerUnit is number &&
+        data.ratePerUnit > 0 &&
+        data.ratePerUnit <= 999999999 &&
+        isPositiveAmount(data.totalCost) &&
+        data.mileage is number &&
+        data.mileage >= 0 &&
+        data.mileage <= 999999999 &&
+        validStringLength('stationName', 0, 160) &&
+        isValidFleetPaymentMode(data.paymentMode) &&
+        validStringLength('paidBy', 1, 120) &&
+        isValidAttachmentFields(data.billFilePath, data.billFileName, data.billFileType, data.billFileSize) &&
+        isValidNullableString(data, 'linkedExpenseId', 1, 128) &&
+        validStringLength('createdBy', 1, 128) &&
+        validStringLength('createdByName', 1, 100) &&
+        data.createdAt is timestamp &&
+        isRecent(data.updatedAt);
+    }
+
+    function isValidDriverAdvance(data) {
+      let allowed = [
+        'driverId',
+        'driverName',
+        'vehicleId',
+        'vehicleNumber',
+        'advanceDate',
+        'advanceAmount',
+        'recoveredAmount',
+        'outstandingBalance',
+        'paymentMode',
+        'purpose',
+        'proofFilePath',
+        'proofFileName',
+        'proofFileType',
+        'proofFileSize',
+        'status',
+        'adjustedExpenseId',
+        'adjustmentNotes',
+        'remarks',
+        'createdBy',
+        'createdByName',
+        'updatedBy',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringLength('driverId', 1, 128) &&
+        validStringLength('driverName', 1, 120) &&
+        isValidNullableString(data, 'vehicleId', 1, 128) &&
+        validStringLength('vehicleNumber', 0, 30) &&
+        isValidDateYYYYMMDD(data.advanceDate) &&
+        isPositiveAmount(data.advanceAmount) &&
+        data.recoveredAmount is number &&
+        data.recoveredAmount >= 0 &&
+        data.recoveredAmount <= data.advanceAmount &&
+        data.outstandingBalance is number &&
+        data.outstandingBalance >= 0 &&
+        data.outstandingBalance <= data.advanceAmount &&
+        isValidFleetPaymentMode(data.paymentMode) &&
+        validStringLength('purpose', 1, 300) &&
+        isValidAttachmentFields(data.proofFilePath, data.proofFileName, data.proofFileType, data.proofFileSize) &&
+        data.status is string &&
+        data.status in ['Pending', 'Partially Settled', 'Settled'] &&
+        (data.status == 'Pending' ? data.recoveredAmount == 0 :
+         (data.status == 'Settled' ? data.outstandingBalance == 0 :
+          (data.recoveredAmount > 0 && data.outstandingBalance > 0))) &&
+        isValidNullableString(data, 'adjustedExpenseId', 1, 128) &&
+        validStringLength('adjustmentNotes', 0, 1000) &&
+        validStringLength('remarks', 0, 500) &&
+        validStringLength('createdBy', 1, 128) &&
+        validStringLength('createdByName', 1, 100) &&
+        data.updatedBy is string &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        isRecent(data.updatedAt);
+    }
+
+    function isValidVehicleDocument(data) {
+      let allowed = [
+        'vehicleId',
+        'vehicleNumber',
+        'documentType',
+        'documentNumber',
+        'issueDate',
+        'expiryDate',
+        'filePath',
+        'fileName',
+        'fileType',
+        'fileSize',
+        'remarks',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringLength('vehicleId', 1, 128) &&
+        validStringLength('vehicleNumber', 2, 30) &&
+        data.documentType is string &&
+        data.documentType in [
+          'Insurance',
+          'PUC',
+          'Registration Certificate',
+          'Service Schedule',
+          'Permit / Fitness',
+          'Other'
+        ] &&
+        validStringLength('documentNumber', 0, 80) &&
+        isOptionalDateYYYYMMDD(data.issueDate) &&
+        isValidDateYYYYMMDD(data.expiryDate) &&
+        isValidAttachmentFields(data.filePath, data.fileName, data.fileType, data.fileSize) &&
+        validStringLength('remarks', 0, 500) &&
+        validStringLength('createdBy', 1, 128) &&
+        data.createdAt is timestamp &&
+        isRecent(data.updatedAt);
+    }
+
+    function isValidExpenseApproval(data) {
+      let allowed = [
+        'expenseId',
+        'vehicleId',
+        'vehicleNumber',
+        'status',
+        'reviewedBy',
+        'reviewedByName',
+        'comment',
+        'reviewedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringLength('expenseId', 1, 128) &&
+        validStringLength('vehicleId', 1, 128) &&
+        validStringLength('vehicleNumber', 2, 30) &&
+        data.status is string &&
+        data.status in ['Pending', 'Approved', 'Rejected'] &&
+        validStringLength('reviewedBy', 1, 128) &&
+        validStringLength('reviewedByName', 1, 100) &&
+        validStringLength('comment', 0, 500) &&
+        isRecent(data.reviewedAt);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -426,6 +932,119 @@ service cloud.firestore {
         isValidExpenseBill(request.resource.data) &&
         areImmutableFieldsUnchanged(['createdBy', 'createdAt']);
       allow delete: if isActiveManager();
+    }
+
+    // Fleet: Vehicles master registry (read by active managers, managed by active admins)
+    match /vehicles/{vehicleId} {
+      allow read: if isActiveManager();
+      allow create: if isActiveAdmin() &&
+        isValidVehicle(request.resource.data) &&
+        request.resource.data.createdBy == request.auth.uid &&
+        isRecent(request.resource.data.createdAt);
+      allow update: if isActiveAdmin() &&
+        isValidVehicle(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdBy', 'createdAt']);
+      allow delete: if isActiveAdmin();
+    }
+
+    // Fleet: Drivers master registry (read by active managers, managed by active admins)
+    match /drivers/{driverId} {
+      allow read: if isActiveManager();
+      allow create: if isActiveAdmin() &&
+        isValidDriver(request.resource.data) &&
+        isRecent(request.resource.data.createdAt);
+      allow update: if isActiveAdmin() &&
+        isValidDriver(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isActiveAdmin();
+    }
+
+    // Fleet: Vehicle expenses with admin approval workflow
+    match /vehicle_expenses/{expenseId} {
+      allow read: if isActiveManager();
+      allow create: if isActiveManager() &&
+        isValidVehicleExpense(request.resource.data) &&
+        request.resource.data.createdBy == request.auth.uid &&
+        isRecent(request.resource.data.createdAt) &&
+        (isActiveAdmin()
+          ? (request.resource.data.approvalStatus in ['Approved', 'Pending'] &&
+             (request.resource.data.approvalStatus == 'Pending' ||
+              (request.resource.data.approvedBy == request.auth.uid &&
+               isRecent(request.resource.data.approvedAt))))
+          : (request.resource.data.approvalStatus == 'Pending' &&
+             request.resource.data.approvedBy == null &&
+             request.resource.data.approvedByName == null &&
+             request.resource.data.approvedAt == null));
+      allow update: if isActiveAdmin() &&
+        isValidVehicleExpense(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdBy', 'createdByName', 'createdAt']) &&
+        (request.resource.data.approvalStatus == resource.data.approvalStatus ||
+         (request.resource.data.approvalStatus in ['Approved', 'Rejected'] &&
+          request.resource.data.approvedBy == request.auth.uid &&
+          isRecent(request.resource.data.approvedAt))) &&
+        (request.resource.data.approvedAt == resource.data.approvedAt ||
+         request.resource.data.approvedAt == null ||
+         (request.resource.data.approvedBy == request.auth.uid &&
+          isRecent(request.resource.data.approvedAt)));
+      allow delete: if isActiveAdmin();
+    }
+
+    // Fleet: Fuel fill records (managers can link linkedExpenseId right after creation)
+    match /fuel_records/{fuelId} {
+      allow read: if isActiveManager();
+      allow create: if isActiveManager() &&
+        isValidFuelRecord(request.resource.data) &&
+        request.resource.data.createdBy == request.auth.uid &&
+        isRecent(request.resource.data.createdAt);
+      allow update: if isValidFuelRecord(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdBy', 'createdByName', 'createdAt']) &&
+        (isActiveAdmin() ||
+         (isActiveManager() &&
+          resource.data.createdBy == request.auth.uid &&
+          resource.data.linkedExpenseId == null &&
+          request.resource.data.linkedExpenseId != null &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['linkedExpenseId', 'updatedAt'])));
+      allow delete: if isActiveAdmin();
+    }
+
+    // Fleet: Driver advances and recovery/adjustment ledger
+    match /driver_advances/{advanceId} {
+      allow read: if isActiveManager();
+      allow create: if isActiveManager() &&
+        isValidDriverAdvance(request.resource.data) &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.recoveredAmount == 0 &&
+        request.resource.data.outstandingBalance == request.resource.data.advanceAmount &&
+        request.resource.data.status == 'Pending' &&
+        request.resource.data.adjustedExpenseId == null &&
+        isRecent(request.resource.data.createdAt);
+      allow update: if isActiveAdmin() &&
+        isValidDriverAdvance(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdBy', 'createdByName', 'createdAt']);
+      allow delete: if isActiveAdmin();
+    }
+
+    // Fleet: Vehicle compliance documents (Insurance, PUC, RC, Permits, Service Schedules)
+    match /vehicle_documents/{docId} {
+      allow read: if isActiveManager();
+      allow create: if isActiveManager() &&
+        isValidVehicleDocument(request.resource.data) &&
+        request.resource.data.createdBy == request.auth.uid &&
+        isRecent(request.resource.data.createdAt);
+      allow update: if isActiveAdmin() &&
+        isValidVehicleDocument(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdBy', 'createdAt']);
+      allow delete: if isActiveAdmin();
+    }
+
+    // Fleet: Immutable approval/rejection audit trail (admin-only create, never modified/deleted)
+    match /expense_approvals/{approvalId} {
+      allow read: if isActiveManager();
+      allow create: if isActiveAdmin() &&
+        isValidExpenseApproval(request.resource.data) &&
+        request.resource.data.reviewedBy == request.auth.uid &&
+        isRecent(request.resource.data.reviewedAt);
+      allow update, delete: if false;
     }
 
     // Default deny for all other paths
